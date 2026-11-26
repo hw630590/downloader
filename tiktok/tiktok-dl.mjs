@@ -14,31 +14,45 @@ const file = `tt-downloads/${id}.mp4`;
 
 console.log(`downloading ${id}...`);
 try {
-  const res = await fetch(`https://tikcdn.io/ssstik/${id}`, {
+  const apiUrl = `https://tikwm.com/api/?url=${encodeURIComponent(
+    `https://www.tiktok.com/@${author}/video/${id}`
+  )}&hd=1`;
+
+  const metaRes = await fetch(apiUrl, {
     headers: {
-      'accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7',
-      'accept-encoding': 'gzip, deflate, br, zstd',
+      'accept': 'application/json, text/plain, */*',
       'accept-language': 'en-GB,en;q=0.9,en-US;q=0.8',
-      'priority': 'u=0, i',
-      'referer': 'https://ssstik.io/',
-      'sec-ch-ua': '"Microsoft Edge";v="153", "Not_A Brand";v="8", "Chromium";v="153"',
-      'sec-ch-ua-mobile': '?0',
-      'sec-ch-ua-platform': '"Windows"',
-      'sec-fetch-dest': 'document',
-      'sec-fetch-mode': 'navigate',
-      'sec-fetch-site': 'cross-site',
-      'sec-fetch-user': '?1',
-      'upgrade-insecure-requests': '1',
       'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0',
+      'referer': 'https://tikwm.com/',
     },
   });
 
-  if (!res.ok) throw new Error(`tikcdn ${res.status}`);
+  if (!metaRes.ok) throw new Error(`tikwm ${metaRes.status}`);
+
+  const meta = await metaRes.json();
+  if (meta.code !== 0 || !meta.data) {
+    throw new Error(`tikwm bad response: ${meta.msg || 'no data'}`);
+  }
+
+  const videoUrl = meta.data.hdplay || meta.data.play;
+  if (!videoUrl) throw new Error('tikwm returned no video url');
+
+  const res = await fetch(videoUrl, {
+    headers: {
+      'accept': '*/*',
+      'accept-language': 'en-GB,en;q=0.9,en-US;q=0.8',
+      'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0',
+      'referer': 'https://tikcd.com/',
+      'origin': 'https://tikcd.com',
+    },
+  });
+
+  if (!res.ok) throw new Error(`video download ${res.status}`);
 
   const buf = Buffer.from(await res.arrayBuffer());
 
   if (buf.length < 10000 || buf.slice(4, 8).toString() !== 'ftyp') {
-    throw new Error(`tikcdn returned junk (${buf.length} bytes)`);
+    throw new Error(`tikwm returned junk (${buf.length} bytes)`);
   }
 
   fs.writeFileSync(file, buf);
@@ -47,7 +61,7 @@ try {
   console.log(`took: ${ms} ms (${(ms / 1000).toFixed(2)}s)`);
   process.exit(0);
 } catch (e) {
-  console.warn(`tikcdn failed: ${e.message} — falling back to puppeteer`);
+  console.warn(`tikwm failed: ${e.message} — falling back to puppeteer`);
 }
 
 const { default: puppeteer } = await import('puppeteer');
