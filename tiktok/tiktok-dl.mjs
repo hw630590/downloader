@@ -14,9 +14,7 @@ const file = `tt-downloads/${id}.mp4`;
 
 console.log(`downloading ${id}...`);
 try {
-  const apiUrl = `https://tikwm.com/api/?url=${encodeURIComponent(
-    `https://www.tiktok.com/@${author}/video/${id}`
-  )}&hd=1`;
+  const apiUrl = `https://tikwm.com/api/?url=${encodeURIComponent(url)}&hd=1`;
 
   const metaRes = await fetch(apiUrl, {
     headers: {
@@ -42,8 +40,7 @@ try {
       'accept': '*/*',
       'accept-language': 'en-GB,en;q=0.9,en-US;q=0.8',
       'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0',
-      'referer': 'https://tikcd.com/',
-      'origin': 'https://tikcd.com',
+      'referer': 'https://www.tiktok.com/',
     },
   });
 
